@@ -20,22 +20,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract and build
         run: |
           unzip online_shop_by_ISHONCH_project.zip -d source
-          PROJECT_DIR="$(find source -name settings.gradle -type f -printf '%h\n' | head -n 1)"
+          PROJECT_DIR="$(find source -name settings.gradle -type f | head -n 1 | xargs dirname)"
           if [ -z "$PROJECT_DIR" ]; then
             echo "Android project not found"
             exit 1
           fi
           gradle -p "$PROJECT_DIR" --no-daemon assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: online_shop_by_ISHONCH-apk
           path: source/**/app/build/outputs/apk/debug/app-debug.apk
